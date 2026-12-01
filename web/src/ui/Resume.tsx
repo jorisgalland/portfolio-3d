@@ -1,31 +1,16 @@
 import { motion } from 'framer-motion'
-import { ZooopLogo } from './ZooopLogo'
 import { SOCIAL_ICONS } from './SocialIcons'
 import { FOCUS_POINTS } from '../data/focusPoints'
 
-const SOCIAL_LINKS = [
-  {
-    id: 'douyin',
-    label: '抖音',
-    href: 'https://www.douyin.com/user/MS4wLjABAAAAlmQDgHf0NlbsjrfWENm8LyrIikxSRRq7mzlzQSIStQJkV7Ju52B6A55zw5TUDU5d',
-  },
-  {
-    id: 'bilibili',
-    label: 'B站',
-    href: 'https://space.bilibili.com/275344092?spm_id_from=333.937.0.0',
-  },
-  {
-    id: 'xiaohongshu',
-    label: '小红书',
-    href: 'https://www.xiaohongshu.com/user/profile/5ceba8c8000000000502fd69',
-  },
+export const CONTACT_LINKS = [
+  { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/joris-galland/' },
+  { id: 'mail', label: 'E-mail', href: 'mailto:joris.galland@outlook.fr' },
 ]
 
-// 履历数据（双语）。英文为译稿，可按需润色。
+// Données du parcours. L'ordre des étapes doit suivre les points focus-1…5 du modèle 3D
+// (chaque étape correspond à un sticker sur la tête).
 interface ResumeGroup {
   heading?: string
-  logo?: string
-  logoImg?: string
   sub?: string
   link?: string
   items?: string[]
@@ -39,111 +24,61 @@ interface ResumeEntry {
   points?: string[]
   groups?: ResumeGroup[]
 }
-const RESUME: Record<'en' | 'zh', { title: string; entries: ResumeEntry[] }> = {
-  en: {
-    title: 'Résumé',
+const RESUME: Record<'fr', { title: string; entries: ResumeEntry[] }> = {
+  fr: {
+    title: 'Parcours',
     entries: [
       {
-        period: '2013 – 2017',
-        place: 'Sun Yat-sen University',
-        role: 'B.S. in Software Engineering',
-      },
-      {
-        period: '2017 – 2020',
-        place: 'HOTSAR Studio · Shanghai',
-        role: 'Co-founder',
-        logo: { src: `${import.meta.env.BASE_URL}images/hotsar.jpg`, alt: 'HOTSAR' },
+        period: '2023 – 2025',
+        place: 'Intermarché · Issy-les-Moulineaux',
+        role: 'Hôte de caisse (job étudiant) + stage community manager',
         points: [
-          'Co-founder · team of 20+',
-          'Clients: Alibaba brands, Tencent, NetEase, DiDi, China Resources, McDonald’s…',
-          'Work: development / creative direction / animation / team management',
+          'Stage community manager de février à avril 2025 : posts Instagram et supports print pour le magasin',
+          'Campagne marketing sur une sélection de 5 000 produits',
+          'Plus de 2 ans en job étudiant le week-end : accueil client, encaissements, gestion des pics d’affluence',
         ],
       },
       {
-        period: '2020 – 2025',
-        place: 'Bad Printer Studio · Shenzhen',
-        role: 'Founder',
-        logo: { src: `${import.meta.env.BASE_URL}images/bp.png`, alt: 'Bad Printer Studio' },
+        period: 'En cours',
+        place: 'ESD · École Supérieure du Digital, Paris',
+        role: 'Bachelor Chef de projet digital, en alternance',
+        points: ['Stratégie digitale · social media · SEO / SEA · design graphique · gestion de projet web'],
+      },
+      {
+        period: 'Février – septembre 2025',
+        place: 'Idooall',
+        role: 'Auto-entrepreneur en design graphique',
         points: [
-          'Founder · team of 14',
-          'Clients: Honor of Kings / Trip.com / ByteDance / Kuaishou / VIVO / Tecno / Xiaomi / IM Motors…',
-          'Work: team management / creative direction / animation / development',
+          'Créations visuelles sur mesure pour des fast-foods, pensées pour les réseaux sociaux',
+          'Conseil et gestion des réseaux sociaux',
         ],
       },
       {
-        period: '2025 – Now',
-        place: 'Content Creator',
-        groups: [
-          {
-            heading: '小郑还挺忙',
-            logoImg: `${import.meta.env.BASE_URL}images/buzyzheng.png`,
-            sub: 'tech-DIY creator',
-            items: ['120K on Douyin · 87K on Bilibili · 23K on Xiaohongshu'],
-            links: SOCIAL_LINKS,
-          },
-        ],
-      },
-      {
-        period: '2026 – Now',
-        place: 'Indie Developer',
-        groups: [{ logo: 'zooop', sub: 'AI creation platform', link: 'https://zooop.ai/' }],
-      },
-    ],
-  },
-  zh: {
-    title: 'Résumé',
-    entries: [
-      {
-        period: '2013 – 2017',
-        place: '中山大学',
-        role: '软件工程 · 本科',
-      },
-      {
-        period: '2017 – 2020',
-        place: 'HOTSAR 工作室 · 上海',
-        role: '联合创始人',
-        logo: { src: `${import.meta.env.BASE_URL}images/hotsar.jpg`, alt: 'HOTSAR' },
+        period: 'Avril – juillet 2026',
+        place: 'Wedooall · Espagne',
+        role: 'Stage',
         points: [
-          '联合创始人，团队人数 20+',
-          '服务客户：阿里系品牌、腾讯、网易、滴滴、华润、麦当劳…',
-          '负责：技术开发 / 创意策划 / 动画制作 / 团队管理',
+          'Automatisation IA · e-commerce · graphisme · marketing',
+          'Branding, recherche produit, SEO, publicités Meta / Google Ads et vidéos promotionnelles',
         ],
       },
       {
-        period: '2020 – 2025',
-        place: '坏打印机工作室 · 深圳',
-        role: '创始人',
-        logo: { src: `${import.meta.env.BASE_URL}images/bp.png`, alt: '坏打印机工作室' },
+        period: 'Depuis septembre 2026',
+        place: 'Sainleau · Bonneuil-sur-Marne',
+        role: 'Alternance communication & marketing',
         points: [
-          '创始人，团队人数 14',
-          '服务客户：王者荣耀 / 携程 / 字节 / 快手 / VIVO / 传音 / 小米…',
-          '负责：团队管理 / 创意策划 / 动画制作 / 技术开发',
+          'Fournisseur B2B en hygiène, entretien et équipement pour les établissements médico-sociaux',
+          'Page LinkedIn de l’entreprise : ligne éditoriale, rédaction et visuels',
+          'Gestion du site e-commerce sur PrestaShop',
+          'Création de logiciels sur mesure pour automatiser certaines tâches de l’entreprise',
+          'Automatisation des tâches avec Claude pour produire plus vite et mieux',
         ],
-      },
-      {
-        period: '2025 – 至今',
-        place: '自媒体博主',
-        groups: [
-          {
-            heading: '小郑还挺忙',
-            logoImg: `${import.meta.env.BASE_URL}images/buzyzheng.png`,
-            sub: '科技 DIY 博主',
-            items: ['抖音 12 万 · B站 8.7 万 · 小红书 2.3 万 关注'],
-            links: SOCIAL_LINKS,
-          },
-        ],
-      },
-      {
-        period: '2026 – 至今',
-        place: '独立开发',
-        groups: [{ logo: 'zooop', sub: 'AI 创作平台', link: 'https://zooop.ai/' }],
+        groups: [{ heading: 'Travaillons ensemble', links: CONTACT_LINKS }],
       },
     ],
   },
 }
 
-// 履历条目依次对应 glb 里的聚焦锚点（相机停靠点），顺序须与 entries 一致。
-// 名单是唯一真源，见 data/focusPoints.ts（Scene.tsx 也从那里取）。
 const POINT_ORDER = FOCUS_POINTS
 
 const EASE = [0.22, 1, 0.36, 1]
@@ -157,33 +92,17 @@ const itemV = {
 }
 
 function Group({ group }: { group: ResumeGroup }) {
-  const heading =
-    group.logo === 'zooop' ? (
-      <a
-        className="zooop-logo-link"
-        href={group.link}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="ZOOOP"
-      >
-        <ZooopLogo className="zooop-logo" animated />
-      </a>
-    ) : group.link ? (
-      <a className="about-link" href={group.link} target="_blank" rel="noopener noreferrer">
-        {group.heading}
-      </a>
-    ) : (
-      <span>{group.heading}</span>
-    )
+  const heading = group.link ? (
+    <a className="about-link" href={group.link} target="_blank" rel="noopener noreferrer">
+      {group.heading}
+    </a>
+  ) : (
+    <span>{group.heading}</span>
+  )
 
   return (
     <motion.div className="tl-group" variants={itemV}>
       <div className="tl-group-head">
-        {group.logoImg && (
-          <span className="tl-group-logo">
-            <img src={group.logoImg} alt={group.heading || ''} loading="lazy" />
-          </span>
-        )}
         {heading}
         {group.sub && <span className="tl-group-sub">{group.sub}</span>}
       </div>
@@ -198,13 +117,14 @@ function Group({ group }: { group: ResumeGroup }) {
         <div className="tl-logos">
           {group.links.map((l) => {
             const Icon = SOCIAL_ICONS[l.id as keyof typeof SOCIAL_ICONS]
+            const external = !l.href.startsWith('mailto:')
             return (
               <a
                 key={l.id}
                 className="tl-logo"
                 href={l.href}
-                target="_blank"
-                rel="noopener noreferrer"
+                target={external ? '_blank' : undefined}
+                rel={external ? 'noopener noreferrer' : undefined}
                 aria-label={l.label}
                 title={l.label}
               >
@@ -229,10 +149,6 @@ function Entry({ entry, index }: { entry: ResumeEntry; index: number }) {
       viewport={{ once: true, margin: '-12% 0px -12% 0px' }}
     >
       <motion.span className="tl-dot" variants={itemV} aria-hidden="true" />
-      {/* tl-body 包住文字内容（点保持在外做时间轴标记）：移动端可给它加卡片衬底，
-          且它紧贴内容高度，不含 tl-entry 用于排布的大 padding。
-          用普通 div（非 motion）：framer 变体经 React context 穿透它，叶子元素仍是
-          tl-entry 的直接 stagger 子级，入场动画与包裹前完全一致。 */}
       <div className="tl-body">
         <motion.div className="tl-period" variants={itemV}>
           {entry.period}
@@ -263,7 +179,7 @@ function Entry({ entry, index }: { entry: ResumeEntry; index: number }) {
   )
 }
 
-export default function Resume({ lang }: { lang: 'en' | 'zh' }) {
+export default function Resume({ lang }: { lang: 'fr' }) {
   const data = RESUME[lang]
   return (
     <section className="resume" lang={lang}>

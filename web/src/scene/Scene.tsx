@@ -19,21 +19,31 @@ const NODE_LINE = 0.3 // 节点"终点"参考线：条目顶部到达视口该�
 // 上下渐变背景球（包裹相机），两端颜色可调
 function GradientBackground() {
   // glb 相机视角很窄(~23°)，只看到渐变中间一条；陡度把可见窄带拉伸出完整过渡
-  const top = '#6f906f'
-  const bottom = '#dbd3b5'
+  // DA Studio tech (test) : gris clair ; test Galland : '#c9c9c9' / '#f3f3f3' ; version Sen : '#6f906f' / '#dbd3b5'
+  const top = '#d4d4cf'
+  const bottom = '#ecece9'
   const steep = 1.4
+  // grille de studio dessinée dans le fond (donc derrière la tête) ; le flou de profondeur l'adoucit
+  const grid = { px: 32, width: 2, strength: 0.4 } // forte au départ : le flou de profondeur la dilue ~8×
+  const dpr = useThree((s) => s.viewport.dpr)
 
   const uniforms = useMemo(
     () => ({
       uTop: { value: new THREE.Color() },
       uBottom: { value: new THREE.Color() },
       uSteep: { value: 1 },
+      uGridPx: { value: 32 },
+      uGridW: { value: 1 },
+      uGridK: { value: 0 },
     }),
     []
   )
   uniforms.uTop.value.set(top)
   uniforms.uBottom.value.set(bottom)
   uniforms.uSteep.value = steep
+  uniforms.uGridPx.value = grid.px * dpr
+  uniforms.uGridW.value = grid.width * dpr
+  uniforms.uGridK.value = grid.strength
 
   return (
     <mesh scale={100}>
@@ -53,11 +63,19 @@ function GradientBackground() {
           uniform vec3 uTop;
           uniform vec3 uBottom;
           uniform float uSteep;
+          uniform float uGridPx;
+          uniform float uGridW;
+          uniform float uGridK;
           varying vec3 vDir;
           void main() {
             // 以地平线(y=0)为中心按陡度拉伸，narrow-fov 下也能看到完整过渡
             float t = clamp(vDir.y * uSteep * 0.5 + 0.5, 0.0, 1.0);
-            gl_FragColor = vec4(mix(uBottom, uTop, t), 1.0);
+            vec3 col = mix(uBottom, uTop, t);
+            // grille en pixels écran
+            vec2 g = mod(gl_FragCoord.xy, uGridPx);
+            float line = max(step(g.x, uGridW), step(g.y, uGridW));
+            col *= 1.0 - uGridK * line;
+            gl_FragColor = vec4(col, 1.0);
           }
         `}
       />
@@ -145,6 +163,81 @@ function Man2({
     crossRadius: 0.25,
   }
 
+  // Vent (repris du site en ligne de Sen, « 人物 · 风摆 ») : les sommets du t-shirt ondulent
+  // (3 sinusoïdes), nul au col et plein plus bas. Les ombres portées restent calculées sur la forme
+  // au repos : elles glissent donc sur le tissu en va-et-vient. (Sen anime aussi le haut des
+  // cheveux ; essayé puis retiré à la demande de Joris.)
+  // Sen règle ça pour un buste de 1,9 de haut ; le nôtre fait 0,9 → fréquences ×2,1.
+  const wind = {
+    freq: 3.2, // vitesse du vent
+    clothAmp: 0.011, // t-shirt (Sen à l'échelle : 0,0047 ; augmenté pour des ombres plus marquées)
+    yClothFade: 0.31, // au-dessus : t-shirt immobile (col à 0,324 devant)
+    yClothFull: 0.21, // en dessous : amplitude pleine
+    clothShade: 3.0, // en plus de Sen : la normale suit l'onde → bandes d'ombre qui roulent (0 = comme Sen)
+    k: 2.1, // échelle des ondes
+  }
+  const windUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uWindFreq: { value: wind.freq },
+      uClothAmp: { value: wind.clothAmp },
+      uYClothFade: { value: wind.yClothFade },
+      uYClothFull: { value: wind.yClothFull },
+      uClothShade: { value: wind.clothShade },
+      uWindK: { value: wind.k },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+  const addWind = (o: any) => {
+    o.material = Array.isArray(o.material) ? o.material.map((m: any) => m.clone()) : o.material.clone()
+    const mats = Array.isArray(o.material) ? o.material : [o.material]
+    mats.forEach((m: any) => {
+      m.onBeforeCompile = (sh: any) => {
+        Object.assign(sh.uniforms, windUniforms)
+        sh.vertexShader = sh.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform float uTime;
+            uniform float uWindFreq;
+            uniform float uClothAmp;
+            uniform float uYClothFade;
+            uniform float uYClothFull;
+            uniform float uClothShade;
+            uniform float uWindK;`
+          )
+          .replace(
+            '#include <beginnormal_vertex>',
+            `#include <beginnormal_vertex>
+            {
+              float clothN = clamp((uYClothFade - position.y) / (uYClothFade - uYClothFull + 0.0001), 0.0, 1.0);
+              float wTn = uTime * uWindFreq;
+              vec3 pn = position * uWindK;
+              // pente de l'onde le long de la hauteur → inclinaison de la normale
+              float dfy = (0.6 * 5.0 * cos(pn.y * 5.0 + wTn) + 0.3 * 11.0 * cos(pn.y * 11.0 + pn.x * 3.0 + wTn * 1.7)) * uWindK;
+              vec3 wd = normalize(vec3(1.0, 0.2, 0.5));
+              objectNormal = normalize(objectNormal - wd * dfy * clothN * uClothAmp * uClothShade);
+            }`
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float cloth = clamp((uYClothFade - position.y) / (uYClothFade - uYClothFull + 0.0001), 0.0, 1.0);
+            float windT = uTime * uWindFreq;
+            vec3 p = position * uWindK;
+            float flutter =
+                sin(p.y * 5.0 + windT) * 0.6
+              + sin(p.y * 11.0 + p.x * 3.0 + windT * 1.7) * 0.3
+              + sin(p.z * 7.0 + windT * 0.8) * 0.2;
+            vec3 windDir = normalize(vec3(1.0, 0.2, 0.5));
+            transformed += windDir * flutter * cloth * uClothAmp;`
+          )
+      }
+      m.needsUpdate = true
+    })
+  }
+
   const get = useThree((s) => s.get)
   const { scene, animations } = useGLTF(`${import.meta.env.BASE_URL}models/me.glb`)
 
@@ -161,6 +254,8 @@ function Man2({
         o.castShadow = true
         o.receiveShadow = true
       }
+      // t-shirt + bas de la tête (bras et cou sous le t-shirt suivent le tissu ; visage et cheveux immobiles)
+      if (o.isMesh && (o.name === 'tshirt' || /^joris/.test(o.name))) addWind(o)
       if (o.isCamera) glbCam = o
       // 首页锚点：兼容旧名 focus-start 与 intro3d 统一命名 focus-0
       if (o.name === 'focus-start' || o.name === 'focus-0') startPoint = o
@@ -294,6 +389,7 @@ function Man2({
   const paraQuat = useRef(new THREE.Quaternion())
 
   useFrame((_, dt) => {
+    windUniforms.uTime.value += dt
     const a = 1 - Math.pow(cam.damping, dt)
 
     // 1) 由履历锚点（文档坐标）算连续索引 s：

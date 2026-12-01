@@ -213,7 +213,7 @@ function WorkDetail({
   )
 }
 
-export default function Works({ lang, innerRef }: { lang: 'en' | 'zh'; innerRef: Ref<HTMLElement> }) {
+export default function Works({ lang, innerRef }: { lang: 'fr'; innerRef: Ref<HTMLElement> }) {
   const data = WORKS[lang]
   const sections = data.sections
   const count = sections.length

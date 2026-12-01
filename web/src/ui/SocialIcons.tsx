@@ -1,40 +1,25 @@
 import type { SVGProps } from 'react'
 
-// 简化的单色平台图标（currentColor），契合深色画面。
-// 如需官方多彩 logo，替换对应 path 即可。
+// Icônes monochromes (currentColor), adaptées au fond sombre.
 
-export function DouyinIcon(props: SVGProps<SVGSVGElement>) {
-  // 音符 + 旗 —— 抖音的标志性符号
+export function LinkedInIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M13 3h3a5 5 0 0 0 4.6 4.98V11A8 8 0 0 1 16 9.6V15a6 6 0 1 1-6-6c.34 0 .67.03 1 .08v3.12A3 3 0 1 0 13 15V3z" />
+      <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11H3v-11zM9.5 9.75h3.83v1.5h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13v5.43h-4v-4.82c0-1.15-.02-2.63-1.6-2.63-1.6 0-1.85 1.25-1.85 2.55v4.9h-4v-11z" />
     </svg>
   )
 }
 
-export function BilibiliIcon(props: SVGProps<SVGSVGElement>) {
-  // 电视机 + 两根天线
+export function MailIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M7 3l3 3M17 3l-3 3" />
-      <rect x="3" y="6" width="18" height="13" rx="3.5" />
-      <path d="M9 11v2M15 11v2" />
-    </svg>
-  )
-}
-
-export function XiaohongshuIcon(props: SVGProps<SVGSVGElement>) {
-  // 圆角方块 + 爱心
-  return (
-    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M12 16.2c-2.1-1.5-4-3-4-5.1A2.1 2.1 0 0 1 12 9.9a2.1 2.1 0 0 1 4 1.2c0 2.1-1.9 3.6-4 5.1z" fill="currentColor" />
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3.5 6.5l8.5 6.5 8.5-6.5" />
     </svg>
   )
 }
 
 export const SOCIAL_ICONS = {
-  douyin: DouyinIcon,
-  bilibili: BilibiliIcon,
-  xiaohongshu: XiaohongshuIcon,
+  linkedin: LinkedInIcon,
+  mail: MailIcon,
 }

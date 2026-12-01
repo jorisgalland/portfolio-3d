@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Sen Zheng (SEN)
+Copyright (c) 2026 Joris Galland (modifications)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -23,6 +24,6 @@ SOFTWARE.
 ---
 
 NOTE: The MIT license above applies to the SOURCE CODE only. Personal content
-and assets in this repository (the author's name and likeness, résumé text,
-work descriptions, brand logos, images, and the 3D character models) are NOT
-covered by it. See NOTICE for details.
+and assets in this repository (Joris Galland's name and likeness, résumé text,
+project descriptions, logos, images, and the 3D model) are NOT covered by it.
+See NOTICE for details.
