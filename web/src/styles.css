@@ -1376,71 +1376,6 @@ canvas {
   gap: 0.6em;
 }
 
-/* ---------- Chargement : grille qui se remplit (dessinée dans un canvas, voir LoadingScreen.tsx) ---------- */
-.loading-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-}
-
-.loading-screen.is-reduced {
-  transition: opacity 0.5s ease;
-}
-
-.loading-screen.is-hidden {
-  opacity: 0;
-}
-
-.ld-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.ld-label {
-  position: absolute;
-  right: clamp(16px, 3vw, 36px);
-  bottom: clamp(16px, 3vw, 36px);
-  display: flex;
-  align-items: stretch;
-  font-family: 'Space Mono', ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #111;
-  background: #e9e9e6;
-  border: 1.5px solid #111;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.ld-label > span {
-  display: flex;
-  align-items: center;
-  padding: 8px 12px;
-}
-
-.ld-mark {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0;
-  background: #c6ff3d;
-  border-right: 1.5px solid #111;
-}
-
-.ld-pct b {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin-right: 0.4em;
-}
-
-.loading-screen.is-wiping .ld-label {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
 /* ==================================================================
    移动端适配（≤640px）——置于文件末尾，确保覆盖前面同优先级的基础规则
    ================================================================== */
@@ -1762,4 +1697,32 @@ body,
   .resume-title {
     text-shadow: none;
   }
+}
+
+/* le titre d'accueil n'entre qu'une fois le chargement ouvert */
+html:not(.pret) .about-intro {
+  animation-play-state: paused;
+}
+
+/* PC modestes (niveau posé par quality.ts) : pas de flou CSS par-dessus la 3D animée */
+html[data-q='1'] .glass-rail,
+html[data-q='2'] .glass-rail,
+html[data-q='3'] .glass-rail,
+html[data-q='4'] .glass-rail {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(233, 233, 230, 0.4);
+}
+html[data-q='2'] .about,
+html[data-q='3'] .about,
+html[data-q='4'] .about {
+  filter: none !important;
+}
+html[data-q='1'] .wk-detail-backdrop,
+html[data-q='2'] .wk-detail-backdrop,
+html[data-q='3'] .wk-detail-backdrop,
+html[data-q='4'] .wk-detail-backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(4, 6, 10, 0.82);
 }

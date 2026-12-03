@@ -1,10 +1,13 @@
 import { create } from 'zustand'
+import { INITIAL_QUALITY, LOWEST, applyQualityToPage } from './quality'
 
 // 全站交互状态：当前展开的领域 / 悬停的领域 / 是否已进入
 interface StoreState {
   active: string | null // 当前展开的 domain id（null = 总览）
   hovered: string | null // 悬停的 domain id
   entered: boolean // 是否已通过入场
+  quality: number // niveau de qualité 3D (0 = complet, voir quality.ts)
+  lowerQuality: () => void
   setActive: (id: string | null) => void
   setHovered: (id: string | null) => void
   enter: () => void
@@ -14,6 +17,13 @@ export const useStore = create<StoreState>((set) => ({
   active: null,
   hovered: null,
   entered: false,
+  quality: INITIAL_QUALITY,
+  lowerQuality: () =>
+    set((s) => {
+      const quality = Math.min(s.quality + 1, LOWEST)
+      applyQualityToPage(quality)
+      return { quality }
+    }),
   setActive: (id) => set({ active: id }),
   setHovered: (id) => set({ hovered: id }),
   enter: () => set({ entered: true }),

@@ -1,5 +1,5 @@
-import { Suspense, useRef } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { Canvas, invalidate } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import Scene from './scene/Scene'
@@ -8,6 +8,7 @@ import Resume from './ui/Resume'
 import Works from './ui/Works'
 import LoadingScreen from './ui/LoadingScreen'
 import { useStore } from './store'
+import { QUALITY } from './quality'
 
 function Backdrop() {
   // 点击空白处收起详情
@@ -17,6 +18,53 @@ function Backdrop() {
       <planeGeometry args={[600, 300]} />
       <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
+  )
+}
+
+// La galerie de projets finit par recouvrir toute la 3D : inutile de continuer à la calculer derrière.
+function useSceneCovered() {
+  const [covered, setCovered] = useState(false)
+  useEffect(() => {
+    const check = () => {
+      const g = document.querySelector('.wk-gallery')
+      setCovered(!!g && -g.getBoundingClientRect().top > window.innerWidth * 1.02)
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    return () => {
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+    }
+  }, [])
+  return covered
+}
+
+function SceneCanvas() {
+  const maxDpr = useStore((s) => QUALITY[s.quality].dpr)
+  const fps = useStore((s) => QUALITY[s.quality].fps)
+  // jamais de pause pendant le chargement : c'est la 3D qui signale qu'elle est prête
+  const entered = useStore((st) => st.entered)
+  const covered = useSceneCovered() && entered
+  useEffect(() => {
+    if (!fps || covered) return
+    const t = setInterval(() => invalidate(), 1000 / fps)
+    return () => clearInterval(t)
+  }, [fps, covered])
+  return (
+    <Canvas
+      shadows={{ type: THREE.PCFShadowMap }}
+      dpr={[Math.min(1, maxDpr), maxDpr]}
+      frameloop={covered || fps ? 'demand' : 'always'}
+      camera={{ position: [0, 5, 19], fov: 39, near: 0.1, far: 500 }}
+      gl={{ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
+    >
+      <color attach="background" args={['#0a0e16']} />
+      <Suspense fallback={null}>
+        <Backdrop />
+        <Scene />
+      </Suspense>
+    </Canvas>
   )
 }
 
@@ -106,23 +154,12 @@ export default function App() {
 
   return (
     <>
-      {/* 加载遮罩：模型全部加载完成前覆盖全屏，完成后淡出 */}
+      {/* fin du chargement (écran dans index.html) */}
       <LoadingScreen />
 
       {/* 固定的 3D 背景 */}
       <div className="scene-bg">
-        <Canvas
-          shadows={{ type: THREE.PCFShadowMap }}
-          dpr={[1, 1.5]}
-          camera={{ position: [0, 5, 19], fov: 39, near: 0.1, far: 500 }}
-          gl={{ antialias: false, stencil: false, depth: true, toneMapping: THREE.ACESFilmicToneMapping }}
-        >
-          <color attach="background" args={['#0a0e16']} />
-          <Suspense fallback={null}>
-            <Backdrop />
-            <Scene />
-          </Suspense>
-        </Canvas>
+        <SceneCanvas />
       </div>
 
       {/* 滚动渐暗蒙层 */}
@@ -161,7 +198,7 @@ export default function App() {
         <div className="hero-meta hm-right">Basé à Paris</div>
       </motion.div>
 
-      {/* 全屏胶片噪点蒙层（multiply 混合） */}
+      {/* grain plein écran */}
       <NoiseOverlay />
 
       {/* 可滚动内容 */}

@@ -16,8 +16,45 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
+    <!-- Écran de chargement : affiché avant le JavaScript, animé uniquement par transformations (fluide même PC occupé).
+         Le nom est en deux moitiés ; à la fin il se coupe le long de la ligne verte et s'ouvre sur la tête 3D.
+         Suite dans src/ui/LoadingScreen.tsx -->
+    <style>
+      html:not(.pret) { scrollbar-color: #111 #111; } /* barre de défilement fondue dans le noir */
+      #loader { position: fixed; inset: 0; z-index: 9999; overflow: hidden; pointer-events: none; }
+      .ld-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: #111; will-change: transform; transition: transform 1.15s cubic-bezier(0.76, 0, 0.24, 1); }
+      .ld-top { top: 0; }
+      .ld-bot { bottom: 0; }
+      .ld-name { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; color: #e9e9e6; font: 700 clamp(34px, 9vw, 150px)/1 'Space Grotesk', 'Helvetica Neue', sans-serif; letter-spacing: -0.04em; text-transform: uppercase; opacity: 0; transition: opacity 0.5s ease; }
+      .ld-top .ld-name { bottom: 0; transform: translateY(50%); }
+      .ld-bot .ld-name { top: 0; transform: translateY(-50%); }
+      .ld-txt .ld-name { opacity: 1; }
+      .ld-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #c6ff3d; transform: scaleX(0); transform-origin: left; will-change: transform; animation: ld-avance 9s cubic-bezier(0.12, 0.7, 0.25, 1) forwards; }
+      @keyframes ld-avance { to { transform: scaleX(0.88); } }
+      #loader.ouvre .ld-top { transform: translateY(-101%); }
+      #loader.ouvre .ld-bot { transform: translateY(101%); }
+      #loader.ouvre .ld-line { opacity: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        #loader { transition: opacity 0.6s ease; }
+        #loader.ouvre { opacity: 0; }
+        #loader.ouvre .ld-half { transform: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="loader" aria-hidden="true">
+      <div class="ld-half ld-top"><div class="ld-name">Joris Galland</div></div>
+      <div class="ld-half ld-bot"><div class="ld-name">Joris Galland</div></div>
+      <div class="ld-line"></div>
+    </div>
+    <script>
+      // le nom apparaît une fois sa police chargée (1 s au plus), pour éviter un changement de police visible
+      ;(function () {
+        var show = function () { document.getElementById('loader').classList.add('ld-txt') }
+        var t = setTimeout(show, 1000)
+        if (document.fonts) document.fonts.load('700 1em "Space Grotesk"').then(function () { clearTimeout(t); show() }, show)
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

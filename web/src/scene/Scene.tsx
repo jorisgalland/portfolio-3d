@@ -1,10 +1,12 @@
 import { Suspense, useMemo, useRef, useEffect, type MutableRefObject } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, DepthOfField, FXAA, SMAA } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import Env from './Env'
 import { FOCUS_POINTS, FRAMES_PER_NODE } from '../data/focusPoints'
+import { useStore } from '../store'
+import { LOWEST, QUALITY, QUALITY_LOCKED } from '../quality'
 
 useGLTF.preload(`${import.meta.env.BASE_URL}models/me.glb`)
 
@@ -24,7 +26,9 @@ function GradientBackground() {
   const bottom = '#ecece9'
   const steep = 1.4
   // grille de studio dessinée dans le fond (donc derrière la tête) ; le flou de profondeur l'adoucit
-  const grid = { px: 32, width: 2, strength: 0.4 } // forte au départ : le flou de profondeur la dilue ~8×
+  // forte au départ : le flou de profondeur la dilue ~8× (sans ce flou, on la dessine directement pâle)
+  const hasDof = useStore((s) => QUALITY[s.quality].dof > 0)
+  const grid = { px: 32, width: hasDof ? 2 : 1, strength: hasDof ? 0.4 : 0.07 }
   const dpr = useThree((s) => s.viewport.dpr)
 
   const uniforms = useMemo(
@@ -85,6 +89,7 @@ function GradientBackground() {
 
 // 所有光源（HDRI 环境 + 半球 + 主/补方向光）
 function Lights() {
+  const rescue = useStore((s) => s.quality === LOWEST)
   const c = {
     envIntensity: 0.85,
     hemiIntensity: 1.15,
@@ -114,7 +119,7 @@ function Lights() {
         position={c.keyPos}
         intensity={c.keyIntensity}
         color={c.keyColor}
-        castShadow
+        castShadow={!rescue}
         shadow-mapSize={[2048, 2048]}
       />
       <directionalLight position={c.fillPos} intensity={c.fillIntensity} color={c.fillColor} />
@@ -239,10 +244,12 @@ function Man2({
   }
 
   const get = useThree((s) => s.get)
+  // ombres portées : recalculées seulement quand la tête tourne (le vent et la caméra ne les changent pas)
+  const shadowState = useRef({ quat: new THREE.Quaternion(), warm: 0 })
   const { scene, animations } = useGLTF(`${import.meta.env.BASE_URL}models/me.glb`)
 
   // 克隆模型；收集眼睛对象、聚焦锚点对象、glb 自带相机、各锚点景深开关
-  const { model, eyes, points, startPoint, glbCam, focusNode, dof } = useMemo(() => {
+  const { model, eyes, points, startPoint, glbCam, focusNode, headPivot, dof } = useMemo(() => {
     const clone = scene.clone(true)
     const eyes: any[] = []
     const pmap: Record<string, any> = {}
@@ -299,6 +306,7 @@ function Man2({
     const effRange = (o: any): number => ud(o).dofFocusRange ?? 0
     return {
       model: clone,
+      headPivot: clone.getObjectByName('tete') ?? null, // pivot du tour de tête (Blender)
       eyes,
       points: pts,
       startPoint: start,
@@ -471,6 +479,16 @@ function Man2({
     }
     if (frameRef) frameRef.current = frame
 
+    const shadowMap = get().gl.shadowMap
+    const st = shadowState.current
+    shadowMap.autoUpdate = false
+    const turned = !!headPivot && st.quat.angleTo(headPivot.quaternion) > 1e-3
+    if (turned || st.warm < 3) {
+      st.warm++
+      if (headPivot) st.quat.copy(headPivot.quaternion)
+      shadowMap.needsUpdate = true
+    }
+
     // 履历段用于对焦的连续索引：由平滑后的帧反推，确保对焦与镜头同步
     const s = THREE.MathUtils.clamp(frame / FRAMES_PER_NODE - 1, -1, M - 1)
 
@@ -623,6 +641,7 @@ function Post2({
     endBlendFrame: RESUME_FRAMES - 50, // 末节点附近回到"起始帧"景深档（原 250−50=200）
   }
 
+  const q = QUALITY[useStore((s) => s.quality)]
   const dofRef = useRef<any>(null)
   useFrame(() => {
     const e = dofRef.current
@@ -647,24 +666,67 @@ function Post2({
 
   return (
     <EffectComposer multisampling={0} stencilBuffer={false} depthBuffer>
-      {(post.dof ? (
+      {(post.dof && q.dof > 0 ? (
         <DepthOfField
           ref={dofRef}
           target={[0, 1.3, 0]}
           worldFocusRange={post.focusRange}
           bokehScale={post.focusBokeh}
-          height={480}
+          height={q.dof}
         />
       ) : null) as any}
+      {(q.bloom ? (
       <Bloom
         mipmapBlur
         intensity={post.bloomIntensity}
         luminanceThreshold={post.bloomThreshold}
         luminanceSmoothing={0.3}
       />
-      <SMAA />
+      ) : null) as any}
+      {q.smaa ? <SMAA /> : <FXAA />}
     </EffectComposer>
   )
+}
+
+// Mesure la fluidité et baisse la qualité d'un cran si le PC ne suit pas.
+// Derrière l'écran de chargement : trouve le bon niveau AVANT de dévoiler la tête, puis signale que tout est prêt.
+function QualityMonitor() {
+  const m = useRef({ skip: 8, n: 0, sum: 0, t0: 0, smooth: 0, frames: 0 })
+  const px = useRef(new Uint8Array(4))
+  useFrame(({ gl }, dt) => {
+    // pendant le chargement : attend que la carte graphique ait vraiment fini l'image précédente
+    // (sinon on ouvrirait sur une image gelée, et la mesure de fluidité serait fausse)
+    if (!useStore.getState().entered) {
+      const ctx = gl.getContext()
+      ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px.current)
+    }
+    const now = performance.now()
+    const s = m.current
+    const { entered, enter, quality, lowerQuality } = useStore.getState()
+    if (!s.t0) s.t0 = now
+    s.frames++
+    if (!entered) {
+      s.smooth = dt < 0.03 ? s.smooth + 1 : 0
+      if (s.smooth >= 12 || (s.frames > 3 && now - s.t0 > 3500)) enter()
+    }
+    if (QUALITY_LOCKED || quality >= LOWEST) return
+    if (dt > 1) return // onglet en arrière-plan
+    if (s.skip > 0) {
+      s.skip-- // images de préparation (compilation) : non représentatives
+      return
+    }
+    s.n++
+    s.sum += dt
+    if (s.n < (entered ? 60 : 12)) return
+    // dernier cran (secours) : seulement si c'est vraiment injouable
+    if (s.sum / s.n > 1 / (quality === LOWEST - 1 ? 18 : 42)) {
+      lowerQuality()
+      s.skip = 8
+    }
+    s.n = 0
+    s.sum = 0
+  })
+  return null
 }
 
 // 场景根组件：展示 me.glb（相机由 glb 动画 + 滚动驱动）
@@ -681,6 +743,7 @@ export default function Scene() {
       <Suspense fallback={null}>
         <Lights />
         <Man2 focusRef={focusRef} frameRef={frameRef} dofBokehRef={dofBokehRef} dofRangeRef={dofRangeRef} />
+        <QualityMonitor />
       </Suspense>
 
       <Post2 focusRef={focusRef} frameRef={frameRef} dofBokehRef={dofBokehRef} dofRangeRef={dofRangeRef} />
